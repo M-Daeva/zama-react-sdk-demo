@@ -1,122 +1,150 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useCallback, useMemo, useState } from "react";
+import type { TokenWrapperPairWithMetadata } from "@zama-fhe/sdk";
+import { useListPairs } from "@zama-fhe/react-sdk";
+import { useAccount } from "wagmi";
+import "./App.css";
+import { BalancePanels } from "./components/BalancePanels";
+import { ConnectButton } from "./components/ConnectButton";
+import { ShieldForm } from "./components/ShieldForm";
+import { TokenSelector } from "./components/TokenSelector";
+import { TransferForm } from "./components/TransferForm";
+import { TxHistory } from "./components/TxHistory";
+import { UnshieldForm } from "./components/UnshieldForm";
+import type { TokenOption, TxRecord } from "./types";
 
 function App() {
-  const [count, setCount] = useState(0)
+  const { isConnected } = useAccount();
+  const [tokenKey, setTokenKey] = useState("");
+  const [txs, setTxs] = useState<TxRecord[]>([]);
+
+  // All registered token pairs on Sepolia, straight from the on-chain
+  // ConfidentialTokenWrappersRegistry (metadata: names, symbols, decimals).
+  const pairs = useListPairs({ pageSize: 100, metadata: true });
+
+  const tokens: TokenOption[] = useMemo(() => {
+    if (!pairs.data) return [];
+    return pairs.data.items
+      .filter(
+        (p): p is TokenWrapperPairWithMetadata =>
+          "underlying" in p && p.isValid,
+      )
+      .map((p) => ({
+        erc20Address: p.tokenAddress,
+        confidentialAddress: p.confidentialTokenAddress,
+        symbol: p.underlying.symbol,
+        confidentialSymbol: p.confidential.symbol,
+        name: p.underlying.name,
+        decimals: p.underlying.decimals,
+      }));
+  }, [pairs.data]);
+
+  // Selected token = the user's pick, or the first registered token until
+  // the user picks one (no state-sync effect needed).
+  const selectedToken =
+    tokens.find((t) => t.erc20Address === tokenKey) ?? tokens[0] ?? null;
+
+  const onTx = useCallback((hash: string, label: string) => {
+    setTxs((prev) => {
+      if (prev.some((t) => t.hash === hash)) return prev;
+      return [{ hash, label, timestamp: Date.now() }, ...prev].slice(0, 100);
+    });
+  }, []);
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <div className="app">
+      <header className="app-header">
+        <div className="brand">
+          <span className="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20">
+              <path
+                d="M12 2 5 5v6c0 5 3.4 8.6 7 10 3.6-1.4 7-5 7-10V5l-7-3Zm-3 10a3 3 0 0 1 6 0"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </span>
+          <div>
+            <h1>Confidential Token Dashboard</h1>
+            <p className="subtitle">Sepolia · fhEVM · Zama SDK</p>
+          </div>
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+        <ConnectButton />
+      </header>
 
-      <div className="ticks"></div>
+      <main className="layout">
+        <aside className="sidebar">
+          <TokenSelector
+            tokens={tokens}
+            selected={selectedToken}
+            isLoading={pairs.isLoading}
+            error={pairs.error}
+            onSelect={setTokenKey}
+          />
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+          {!isConnected && (
+            <div className="card notice">
+              <p className="dim small">
+                Connect a wallet to read balances and shield, transfer, or
+                unshield tokens.
+              </p>
+            </div>
+          )}
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+          {isConnected && selectedToken && (
+            <>
+              <ShieldForm token={selectedToken} onTx={onTx} />
+              <TransferForm token={selectedToken} onTx={onTx} />
+              <UnshieldForm token={selectedToken} onTx={onTx} />
+            </>
+          )}
+        </aside>
+
+        <section className="content">
+          {isConnected && selectedToken ? (
+            <>
+              <BalancePanels token={selectedToken} />
+              <TxHistory txs={txs} onClear={() => setTxs([])} />
+            </>
+          ) : (
+            <div className="card empty-state">
+              <h2>
+                {selectedToken
+                  ? "Connect your wallet to get started"
+                  : "Loading tokens…"}
+              </h2>
+              <p className="dim">
+                Shield public ERC-20 tokens into their encrypted form, transfer
+                them privately, and unshield them back — all on Sepolia.
+              </p>
+            </div>
+          )}
+        </section>
+      </main>
+
+      <footer className="app-footer">
+        <p className="dim small">
+          Amounts of shielded transfers are FHE-encrypted on-chain. Built with{" "}
+          <a
+            href="https://docs.zama.org/protocol"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Zama Protocol
+          </a>{" "}
+          — transactions on{" "}
+          <a
+            href="https://sepolia.etherscan.io"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Sepolia
+          </a>
+        </p>
+      </footer>
+    </div>
+  );
 }
 
-export default App
+export default App;
