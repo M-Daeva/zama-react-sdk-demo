@@ -2,9 +2,12 @@ import { useCallback, useMemo, useState } from "react";
 import type { TokenWrapperPairWithMetadata } from "@zama-fhe/sdk";
 import { useListPairs } from "@zama-fhe/react-sdk";
 import { useAccount } from "wagmi";
+import { sepolia } from "wagmi/chains";
 import "./App.css";
 import { BalancePanels } from "./components/BalancePanels";
 import { ConnectButton } from "./components/ConnectButton";
+import { MintCard } from "./components/MintCard";
+import { NetworkWarning } from "./components/NetworkWarning";
 import { ShieldForm } from "./components/ShieldForm";
 import { TokenSelector } from "./components/TokenSelector";
 import { TransferForm } from "./components/TransferForm";
@@ -13,7 +16,11 @@ import { UnshieldForm } from "./components/UnshieldForm";
 import type { TokenOption, TxRecord } from "./types";
 
 function App() {
-  const { isConnected } = useAccount();
+  const { isConnected, chainId } = useAccount();
+  // Actions are only safe on Sepolia: on any other network the token
+  // addresses belong to unrelated contracts and transactions would revert.
+  const wrongNetwork =
+    isConnected && chainId !== undefined && chainId !== sepolia.id;
   const [tokenKey, setTokenKey] = useState("");
   const [txs, setTxs] = useState<TxRecord[]>([]);
 
@@ -73,6 +80,8 @@ function App() {
         <ConnectButton />
       </header>
 
+      {wrongNetwork && <NetworkWarning />}
+
       <main className="layout">
         <aside className="sidebar">
           <TokenSelector
@@ -92,8 +101,18 @@ function App() {
             </div>
           )}
 
-          {isConnected && selectedToken && (
+          {wrongNetwork && (
+            <div className="card notice">
+              <p className="dim small">
+                Switch your wallet to {sepolia.name} to use the dashboard —
+                actions are disabled on other networks.
+              </p>
+            </div>
+          )}
+
+          {isConnected && !wrongNetwork && selectedToken && (
             <>
+              <MintCard token={selectedToken} onTx={onTx} />
               <ShieldForm token={selectedToken} onTx={onTx} />
               <TransferForm token={selectedToken} onTx={onTx} />
               <UnshieldForm token={selectedToken} onTx={onTx} />
@@ -102,7 +121,7 @@ function App() {
         </aside>
 
         <section className="content">
-          {isConnected && selectedToken ? (
+          {isConnected && !wrongNetwork && selectedToken ? (
             <>
               <BalancePanels token={selectedToken} />
               <TxHistory txs={txs} onClear={() => setTxs([])} />
@@ -110,13 +129,15 @@ function App() {
           ) : (
             <div className="card empty-state">
               <h2>
-                {selectedToken
-                  ? "Connect your wallet to get started"
-                  : "Loading tokens…"}
+                {wrongNetwork
+                  ? `Switch your wallet to ${sepolia.name}`
+                  : selectedToken
+                    ? "Connect your wallet to get started"
+                    : "Loading tokens…"}
               </h2>
               <p className="dim">
                 Shield public ERC-20 tokens into their encrypted form, transfer
-                them privately, and unshield them back — all on Sepolia.
+                them privately, and unshield them back — all on {sepolia.name}.
               </p>
             </div>
           )}

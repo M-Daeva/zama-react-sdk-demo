@@ -104,6 +104,57 @@
   background: var(--accent-dim);
 }
 
+.dev-card {
+  border-style: dashed;
+  border-color: var(--border);
+}
+
+/* ------------------------------------------------------ network warning */
+
+.network-warning {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  background: rgba(251, 191, 36, 0.08);
+}
+
+.network-warning-icon {
+  font-size: 1.2rem;
+}
+
+.network-warning-text {
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.9rem;
+}
+
+.network-warning-text span {
+  color: var(--text-dim);
+  font-size: 0.82rem;
+}
+
+.btn-warn {
+  background: var(--warn);
+  color: #3b2a00;
+}
+
+.btn-warn:not(:disabled):hover {
+  background: #fcd34d;
+}
+
+.dev-card code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  color: var(--accent);
+}
+
 .empty-state {
   padding: 48px 24px;
   align-items: center;

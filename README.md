@@ -32,6 +32,16 @@ built with the [Zama SDK](https://docs.zama.org/protocol) (`@zama-fhe/sdk`,
 - **Transaction history** — every submitted tx hash (including intermediate
   approve/unwrap/finalize steps) is shown as a clickable link to the
   [Sepolia explorer](https://sepolia.etherscan.io).
+- **Mint mock tokens (dev tool)** — the Mock ERC-20s registered on Sepolia
+  (USDCMock, USDTMock, WETHMock, BRONMock, ZAMAMock, tGBPMock, XAUtMock)
+  expose an open `mint` function. A "Dev tools" card mints 100 tokens per
+  click straight into your wallet so you can test the full flow without a
+  faucet. The card appears only for mock tokens.
+- **Wrong-network guard** — connecting asks the wallet to switch to Sepolia,
+  and if the wallet is on any other chain, all actions are disabled and a
+  banner offers a one-click switch. (The token addresses only mean anything
+  on Sepolia; on other networks transactions would hit unrelated contracts
+  and revert.)
 
 ## Getting started
 
@@ -42,7 +52,9 @@ bun run dev
 
 Open http://localhost:5173, connect a wallet (MetaMask or any injected
 wallet), and switch it to **Sepolia**. You need testnet ETH on Sepolia —
-get some from a [Sepolia faucet](https://faucets.chain.link/sepolia).
+get some from a [Sepolia faucet](https://faucets.chain.link/sepolia). The
+mock ERC-20 tokens themselves are minted in the app (Dev tools card), no
+faucet required.
 
 ### Prerequisites
 
@@ -83,6 +95,8 @@ src/
 └── components/
     ├── ConnectButton.tsx      # connect/disconnect with multi-wallet dropdown
     ├── TokenSelector.tsx      # token dropdown from the wrappers registry
+    ├── NetworkWarning.tsx     # wrong-network banner + one-click switch to Sepolia
+    ├── MintCard.tsx           # dev tool: mint mock tokens (open mint, testnet only)
     ├── BalancePanels.tsx      # public + shielded balance windows
     ├── ShieldForm.tsx         # shield public → encrypted
     ├── TransferForm.tsx       # confidential transfer
@@ -100,6 +114,16 @@ one transaction (`transferAndCall`, for ERC-1363 tokens) or two (`approve` +
 `wrap`) — the SDK detects and routes automatically. Unshielding is always a
 two-step on-chain process (unwrap request, then finalize with a public
 decryption proof) orchestrated by the SDK in a single `useUnshield` call.
+
+### Minting mock tokens
+
+The seven Mock tokens (USDCMock, USDTMock, WETHMock, BRONMock, ZAMAMock,
+tGBPMock, XAUtMock) expose an open `mint(address,uint256)` — anyone can mint
+testnet tokens. The "Dev tools" card (shown only when the selected token is a
+mock) mints 100 tokens per click to the connected wallet, records the tx in
+the history, and refreshes the balance windows as soon as the tx confirms.
+The real tokens (tGBP, steakcUSDC, gtusdcf, LINK) have no mint function, so
+the card is hidden for them.
 
 ### Balance decryption & permits
 
@@ -153,6 +177,11 @@ system-library setup for headless Chromium on WSL2) is documented in
 
 ## Troubleshooting
 
+- **Transaction reverted with an unexpected error** — check that your wallet
+  is switched to **Sepolia**. The app disables actions and shows a warning
+  banner on any other network (with a one-click switch button), but if you
+  see an unexpected revert while on Sepolia, look at the red error box or
+  the tx link in the history for details.
 - **"Could not load tokens from the registry"** — the RPC endpoints are rate
   limited; wait a few minutes or add another RPC to `SEPOLIA_RPC_URLS` in
   `src/config.ts`.

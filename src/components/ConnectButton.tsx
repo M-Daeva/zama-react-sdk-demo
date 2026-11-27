@@ -6,6 +6,7 @@ import {
   useDisconnect,
   type Connector,
 } from "wagmi";
+import { sepolia } from "wagmi/chains";
 import { shortAddress } from "../format";
 import { ErrorMessage } from "./ErrorMessage";
 
@@ -94,7 +95,9 @@ export function ConnectButton() {
                 type="button"
                 className="connect-option"
                 onClick={() => {
-                  connect({ connector });
+                  // Ask the wallet to switch to Sepolia as part of connect,
+                  // so a stale network can't cause confusing reverts later.
+                  connect({ connector, chainId: sepolia.id });
                   setOpen(false);
                 }}
               >
