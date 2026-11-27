@@ -1,12 +1,10 @@
 # Confidential Token Dashboard (Zama SDK)
 
+**Live demo:** [zama-react-sdk-demo.vercel.app](https://zama-react-sdk-demo.vercel.app)
+
 A single-page React dashboard for confidential ERC-20 tokens on **Sepolia**
 built with the [Zama SDK](https://docs.zama.org/protocol) (`@zama-fhe/sdk`,
 `@zama-fhe/react-sdk`), wagmi, and TanStack Query.
-
-> **Working on this project?** Read [`KNOWLEDGE.md`](KNOWLEDGE.md) first — it
-> documents the SDK API, on-chain registry data, RPC behavior, and the browser
-> test harness so you don't have to rediscover them.
 
 ## Features
 
@@ -81,7 +79,7 @@ faucet required.
 
 The app does not hardcode this list — the selector is driven by the registry
 (`0x2f0750Bbb0A246059d80e94c454586a7F27a128e`), so new pairs appear
-automatically. Full addresses are in `KNOWLEDGE.md` §6.
+automatically.
 
 ## How it works
 
@@ -170,10 +168,6 @@ wallet: app boot (zero console errors), registry-driven token selector
 permit signing, and shielded-balance decryption through the real fhEVM
 relayer. Actual shield/transfer/unshield transactions require a funded
 Sepolia wallet and are exercised through your own wallet.
-
-The harness (drivers, mock-wallet injection, in-page EIP-712 signer, and the
-system-library setup for headless Chromium on WSL2) is documented in
-`KNOWLEDGE.md` §10.
 
 ## Troubleshooting
 
